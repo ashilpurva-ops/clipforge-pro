@@ -1,0 +1,7 @@
+uploads/
+__pycache__/
+*.pyc
+*.pyo
+.env
+clipforge_config.txt
+*.zip

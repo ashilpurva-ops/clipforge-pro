@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipForge Pro</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b0b0e;--s1:#111116;--s2:#18181e;--s3:#1f1f28;--b:#26263a;--b2:#34344a;
+  --t:#ededf4;--t2:#9494b0;--t3:#50506a;
+  --ac:#f97316;--gr:#22c55e;--rd:#ef4444;--bl:#3b82f6;--pu:#a855f7;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:13px;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t)}
+#bar{height:42px;background:var(--s1);border-bottom:1px solid var(--b);display:flex;align-items:center;padding:0 14px;gap:10px}
+#logo{font-size:14px;font-weight:900;color:var(--ac);flex:1}
+#key-dot{width:8px;height:8px;border-radius:50%;background:var(--rd);cursor:pointer}
+#key-dot.ok{background:var(--gr)}
+#key-lbl{font-size:10px;color:var(--t3);cursor:pointer;white-space:nowrap}
+#key-lbl:hover{color:var(--t2)}
+#wrap{display:flex;height:calc(100vh - 42px);overflow:hidden}
+
+/* LEFT */
+#left{width:300px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--b);background:var(--s1);overflow-y:auto;overflow-x:hidden}
+
+/* Upload */
+#upload-zone{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:24px 16px;border-bottom:1px solid var(--b);position:relative;min-height:140px;transition:background .15s}
+#upload-zone:hover,#upload-zone.drag{background:rgba(249,115,22,.04)}
+#upload-zone.gone{display:none}
+#uz-icon{font-size:30px}#uz-title{font-size:12px;font-weight:700;color:var(--t2);text-align:center}#uz-sub{font-size:10px;color:var(--t3)}
+#up-bar{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.88);padding:8px 12px;display:none}
+#up-lbl{font-size:10px;font-weight:700;margin-bottom:3px}
+.pt{height:3px;background:var(--s3);border-radius:2px}
+#up-fill{height:100%;background:var(--ac);border-radius:2px;width:0;transition:width .1s}
+#up-eta{font-size:9px;color:var(--t3);margin-top:2px}
+
+/* Video info strip */
+#vid-strip{display:none;padding:8px 10px;border-bottom:1px solid var(--b);flex-direction:row;align-items:center;gap:8px;flex-shrink:0}
+#vid-thumb{width:52px;height:34px;object-fit:cover;border-radius:3px;background:var(--s3);flex-shrink:0}
+#vid-info{flex:1;min-width:0}
+#vid-name{font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vid-meta{font-size:9px;color:var(--t3)}
+#change-btn{font-size:9px;color:var(--t3);cursor:pointer;background:none;border:none;padding:2px 4px;border-radius:3px;flex-shrink:0}
+#change-btn:hover{color:var(--ac)}
+
+/* Speaker detection */
+#spk-section{flex-shrink:0;border-bottom:1px solid var(--b);padding:10px}
+#spk-hd{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+#spk-title{font-size:10px;font-weight:800;color:var(--t);flex:1}
+#spk-status{font-size:9px;color:var(--t3)}
+#detect-btn{font-size:9px;font-weight:700;padding:3px 8px;border-radius:4px;cursor:pointer;
+            background:var(--s3);border:1px solid var(--b);color:var(--t2);white-space:nowrap}
+#detect-btn:hover{border-color:var(--ac);color:var(--ac)}
+#detect-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Speaker preview frame */
+#spk-preview-wrap{position:relative;margin-bottom:8px;border-radius:5px;overflow:hidden;display:none;background:var(--s3)}
+#spk-preview{width:100%;display:block;border-radius:5px}
+#spk-markers{position:absolute;inset:0;pointer-events:none}
+.spk-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.spk-dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:900;color:#fff}
+.spk-tag{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;white-space:nowrap}
+
+/* Speaker list */
+#spk-list{display:flex;flex-direction:column;gap:3px}
+.spk-row{display:flex;align-items:center;gap:7px;padding:4px 7px;background:var(--s3);border:1px solid var(--b);border-radius:4px;cursor:pointer;transition:border-color .12s}
+.spk-row:hover{border-color:var(--b2)}
+.spk-row.primary{border-color:var(--ac);background:rgba(249,115,22,.08)}
+.spk-dot-sm{width:12px;height:12px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:900;color:#fff}
+.spk-label{flex:1;font-size:10px;font-weight:600}
+.spk-pos{font-size:9px;color:var(--t3)}
+.primary-badge{font-size:8px;font-weight:800;color:var(--ac);background:rgba(249,115,22,.12);padding:1px 5px;border-radius:3px;flex-shrink:0}
+
+/* Layout picker */
+#layout-section{flex-shrink:0;border-bottom:1px solid var(--b);padding:10px}
+#layout-hd{font-size:10px;font-weight:800;color:var(--t);margin-bottom:8px}
+#layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.lb{background:var(--s3);border:2px solid var(--b);border-radius:6px;padding:8px 7px;cursor:pointer;text-align:center;transition:all .12s}
+.lb:hover{border-color:var(--b2)}
+.lb.on{border-color:var(--ac);background:rgba(249,115,22,.08)}
+.lb-icon{font-size:18px;margin-bottom:3px}
+.lb-name{font-size:10px;font-weight:800;color:var(--t)}
+.lb-desc{font-size:8px;color:var(--t3);margin-top:1px;line-height:1.3}
+
+/* Config */
+#config{flex-shrink:0;padding:10px;border-bottom:1px solid var(--b)}
+.cfg-hd{font-size:9px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px}
+.cfg-full{grid-template-columns:1fr}
+.cfg-lbl{font-size:9px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:.3px;display:block;margin-bottom:2px}
+select,input[type=number]{background:var(--s3);border:1px solid var(--b);color:var(--t);border-radius:4px;padding:4px 6px;font-size:10px;width:100%;outline:none;font-family:inherit}
+select:focus,input:focus{border-color:var(--ac)}
+
+/* RIGHT */
+#right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#mode-row{display:flex;gap:10px;padding:12px;flex-shrink:0;border-bottom:1px solid var(--b)}
+.mbw{flex:1;position:relative}
+.mbtn{width:100%;padding:13px 10px;border-radius:8px;border:none;font-size:12px;font-weight:900;cursor:pointer;display:flex;align-items:center;gap:8px;justify-content:center;transition:all .15s}
+.mbtn:disabled{opacity:.4;cursor:not-allowed}
+.mbtn.rb{background:linear-gradient(135deg,#f97316,#ea580c);color:#fff}
+.mbtn.rb:hover:not(:disabled){background:linear-gradient(135deg,#fb923c,#f97316)}
+.mbtn.yb{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.mbtn.yb:hover:not(:disabled){background:linear-gradient(135deg,#f87171,#ef4444)}
+.mi{font-size:18px}.mt{text-align:left}
+.tt{display:block;font-size:13px}.td{display:block;font-size:9px;opacity:.85;font-weight:600;margin-top:1px}
+.bprog{display:none;position:absolute;inset:0;border-radius:8px;background:rgba(0,0,0,.85);flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px}
+.bprog.show{display:flex}
+.pbar{width:calc(100% - 12px);height:4px;background:rgba(255,255,255,.2);border-radius:2px;overflow:hidden}
+.pfill{height:100%;border-radius:2px;background:#fff;width:0;transition:width .3s}
+.pinfo{display:flex;justify-content:space-between;width:calc(100% - 12px);align-items:center}
+.pstep{font-size:9px;color:rgba(255,255,255,.8);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppct{font-size:9px;font-weight:800;color:#fff;flex-shrink:0;margin-left:6px}
+.srow{display:flex;gap:3px}
+.st{font-size:8px;font-weight:700;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.5)}
+.st.act{background:rgba(255,255,255,.25);color:#fff}
+.st.done{background:rgba(34,197,94,.3);color:#86efac}
+
+/* Output */
+#out-area{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+#out-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--t3)}
+#out-empty .ei{font-size:40px}
+#out-empty .et{font-size:13px;font-weight:700;color:var(--t2)}
+#out-empty .es{font-size:11px}
+#out-result{display:none;flex-direction:column;height:100%}
+#out-topbar{padding:8px 14px;border-bottom:1px solid var(--b);display:flex;align-items:center;gap:10px;flex-shrink:0;background:var(--s1)}
+.obadge{font-size:9px;font-weight:800;padding:3px 8px;border-radius:4px;flex-shrink:0}
+.olbadge{font-size:9px;font-weight:800;padding:3px 8px;border-radius:4px;flex-shrink:0;background:rgba(168,85,247,.12);border:1px solid var(--pu);color:var(--pu)}
+#out-arc{flex:1;font-size:10px;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#out-dl{background:var(--gr);border:none;color:#fff;font-size:10px;font-weight:800;padding:6px 13px;border-radius:5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+#out-dl:hover{background:#16a34a}
+#out-player{flex:1;background:#000;display:flex;align-items:center;justify-content:center;min-height:0}
+#out-vid{max-width:100%;max-height:100%;object-fit:contain;display:block}
+#out-clips{padding:7px 12px;border-top:1px solid var(--b);display:flex;gap:5px;overflow-x:auto;flex-shrink:0}
+.cp{flex-shrink:0;background:var(--s3);border:1px solid var(--b);border-radius:5px;padding:5px 8px;min-width:86px}
+.cpr{font-size:8px;font-weight:800;text-transform:uppercase;margin-bottom:2px}
+.cpl{font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpt{font-size:9px;color:var(--t3);margin-top:1px}
+.cpw{font-size:8px;color:var(--t3);margin-top:2px;line-height:1.3;overflow:hidden;max-height:24px}
+
+/* Modal */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center}
+.mbg.h{display:none}
+.mbox{background:var(--s1);border:1px solid var(--b);border-radius:9px;padding:18px;width:300px}
+.mhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mtit{font-size:13px;font-weight:800}
+.mx{background:none;border:none;color:var(--t3);cursor:pointer;font-size:18px;line-height:1}
+.mx:hover{color:var(--t)}
+.fl label{font-size:9px;font-weight:800;color:var(--t3);text-transform:uppercase;display:block;margin-bottom:3px}
+input[type=password]{background:var(--s3);border:1px solid var(--b);color:var(--t);border-radius:5px;padding:7px 9px;font-size:12px;width:100%;outline:none}
+input[type=password]:focus{border-color:var(--ac)}
+.kmsg{font-size:9px;color:var(--t3);margin-top:3px;min-height:14px}
+.mbtns{display:flex;gap:6px;margin-top:10px}
+.btn{padding:7px 14px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:700;border:1px solid var(--b);background:var(--s3);color:var(--t2)}
+.btn-p{background:var(--ac);border-color:var(--ac);color:#fff}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--s2);border:1px solid var(--b);border-radius:7px;padding:8px 16px;font-size:11px;font-weight:700;z-index:999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#toast.ok{border-color:var(--gr);color:var(--gr)}
+#toast.err{border-color:var(--rd);color:var(--rd)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--b2);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="logo">⚡ ClipForge Pro</div>
+  <div id="key-dot" onclick="openKey()"></div>
+  <div id="key-lbl" onclick="openKey()">Add API key</div>
+</div>
+<div id="wrap">
+<div id="left">
+
+  <!-- Upload zone -->
+  <div id="upload-zone" onclick="G('fin').click()"
+       ondragover="dzOver(event)" ondragleave="dzLeave()" ondrop="dzDrop(event)">
+    <div id="uz-icon">🎬</div>
+    <div id="uz-title">Drop video here or click to browse</div>
+    <div id="uz-sub">MP4 · MOV · WebM</div>
+    <div id="up-bar"><div id="up-lbl">Uploading…</div><div class="pt"><div id="up-fill"></div></div><div id="up-eta"></div></div>
+  </div>
+  <input type="file" id="fin" accept="video/*" style="display:none" onchange="handleFile(this.files[0])">
+
+  <!-- Video info strip -->
+  <div id="vid-strip">
+    <img id="vid-thumb" src="" alt="">
+    <div id="vid-info">
+      <div id="vid-name">—</div>
+      <div id="vid-meta">—</div>
+    </div>
+    <button id="change-btn" onclick="G('fin').click()">↑ Change</button>
+  </div>
+
+  <!-- Speaker detection -->
+  <div id="spk-section">
+    <div id="spk-hd">
+      <div id="spk-title">👥 Speaker Detection</div>
+      <div id="spk-status">Upload a video first</div>
+      <button id="detect-btn" disabled onclick="detectSpeakers()">Detect</button>
+    </div>
+    <div id="spk-preview-wrap">
+      <img id="spk-preview" src="" alt="Preview">
+      <div id="spk-markers"></div>
+    </div>
+    <div id="spk-list">
+      <div style="font-size:10px;color:var(--t3);text-align:center;padding:6px">
+        Speakers appear here after detection
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout picker -->
+  <div id="layout-section">
+    <div id="layout-hd">🎨 Output Layout</div>
+    <div id="layout-grid">
+      <div class="lb on" data-layout="stack" onclick="setLayout(this)">
+        <div class="lb-icon">⊟</div>
+        <div class="lb-name">Stacked</div>
+        <div class="lb-desc">Speakers on top of each other · 9:16</div>
+      </div>
+      <div class="lb" data-layout="side_by_side" onclick="setLayout(this)">
+        <div class="lb-icon">⊞</div>
+        <div class="lb-name">Side by Side</div>
+        <div class="lb-desc">Speakers left & right · 16:9</div>
+      </div>
+      <div class="lb" data-layout="pip" onclick="setLayout(this)">
+        <div class="lb-icon">⊡</div>
+        <div class="lb-name">Picture-in-Picture</div>
+        <div class="lb-desc">Main full frame · guest inset</div>
+      </div>
+      <div class="lb" data-layout="focused" onclick="setLayout(this)">
+        <div class="lb-icon">⦿</div>
+        <div class="lb-name">Focused</div>
+        <div class="lb-desc">Single speaker · full frame</div>
+      </div>
+    </div>
+    <!-- Primary speaker selector (shown for pip + focused) -->
+    <div id="primary-spk-wrap" style="display:none;margin-top:8px">
+      <label class="cfg-lbl">Primary Speaker</label>
+      <select id="primary-spk-sel"></select>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div id="config">
+    <div class="cfg-hd">⚙ Settings</div>
+    <div class="cfg-grid cfg-full" style="margin-bottom:5px">
+      <div><label class="cfg-lbl">Focus / Goal</label>
+        <select id="cfg-focus">
+          <option value="best_moments" selected>🔥 Best Moments</option>
+          <option value="hook_first">🪝 Hook First</option>
+          <option value="highlights">⭐ Highlights</option>
+          <option value="storytelling">📖 Storytelling Arc</option>
+          <option value="educational">🎓 Educational</option>
+        </select>
+      </div>
+    </div>
+    <div class="cfg-grid">
+      <div><label class="cfg-lbl">Clips</label><input type="number" id="cfg-clips" placeholder="auto" min="2" max="12"></div>
+      <div><label class="cfg-lbl">Clip length (s)</label><input type="number" id="cfg-dur" placeholder="auto" min="3" max="60"></div>
+    </div>
+    <div class="cfg-grid cfg-full">
+      <div><label class="cfg-lbl">Quality</label>
+        <select id="cfg-quality">
+          <option value="draft">Draft (fastest)</option>
+          <option value="standard" selected>Standard</option>
+          <option value="high">High</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /left -->
+
+<div id="right">
+  <div id="mode-row">
+    <div class="mbw">
+      <button class="mbtn rb" id="reel-btn" disabled onclick="generate('reel')">
+        <div class="mi">📱</div>
+        <div class="mt"><span class="tt">Make Instagram Reel</span><span class="td">9:16 · Auto-configured</span></div>
+      </button>
+      <div class="bprog" id="reel-prog">
+        <div class="srow"><div class="st" id="rs1">📊 Pre-process</div><div class="st" id="rs2">🧠 Plan</div><div class="st" id="rs3">🎬 Encode</div><div class="st" id="rs4">✨ Stitch</div></div>
+        <div class="pbar"><div class="pfill" id="reel-fill"></div></div>
+        <div class="pinfo"><div class="pstep" id="reel-step">Starting…</div><div class="ppct" id="reel-pct">0%</div></div>
+      </div>
+    </div>
+    <div class="mbw">
+      <button class="mbtn yb" id="yt-btn" disabled onclick="generate('youtube')">
+        <div class="mi">📺</div>
+        <div class="mt"><span class="tt">Make YouTube Video</span><span class="td">16:9 · Auto-configured</span></div>
+      </button>
+      <div class="bprog" id="yt-prog">
+        <div class="srow"><div class="st" id="ys1">📊 Pre-process</div><div class="st" id="ys2">🧠 Plan</div><div class="st" id="ys3">🎬 Encode</div><div class="st" id="ys4">✨ Stitch</div></div>
+        <div class="pbar"><div class="pfill" id="yt-fill"></div></div>
+        <div class="pinfo"><div class="pstep" id="yt-step">Starting…</div><div class="ppct" id="yt-pct">0%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="out-area">
+    <div id="out-empty">
+      <div class="ei">🎥</div>
+      <div class="et">Your video will appear here</div>
+      <div class="es">Upload → detect speakers → pick layout → click a button</div>
+    </div>
+    <div id="out-result">
+      <div id="out-topbar">
+        <div class="obadge" id="out-badge"></div>
+        <div class="olbadge" id="out-layout-badge"></div>
+        <div id="out-arc"></div>
+        <a id="out-dl" href="#" download>⬇ Download</a>
+      </div>
+      <div id="out-player"><video id="out-vid" controls playsinline loop></video></div>
+      <div id="out-clips"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- Key modal -->
+<div id="modal-key" class="mbg h">
+  <div class="mbox">
+    <div class="mhd"><div class="mtit">⚙ API Key</div><button class="mx" onclick="closeKey()">✕</button></div>
+    <div class="fl"><label>Anthropic API Key</label><input type="password" id="key-in" placeholder="sk-ant-…"><div class="kmsg" id="key-msg"></div></div>
+    <div class="mbtns"><button class="btn btn-p" onclick="saveKey()">Save</button><button class="btn" onclick="closeKey()">Cancel</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const G=id=>document.getElementById(id);
+const fmt=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+const fmtd=t=>t<60?`${Math.round(t)}s`:`${Math.floor(t/60)}m${Math.floor(t%60)}s`;
+const RCOL={hook:'#f97316',setup:'#3b82f6',build:'#a855f7',climax:'#ef4444',resolution:'#22c55e',cta:'#eab308'};
+const RICO={hook:'🪝',setup:'🎬',build:'📈',climax:'🔥',resolution:'✅',cta:'📢'};
+const SPK_COLORS=['#f97316','#3b82f6','#a855f7','#22c55e','#ef4444','#eab308'];
+const LAYOUT_NAMES={stack:'⊟ Stacked',side_by_side:'⊞ Side by Side',pip:'⊡ PiP',focused:'⦿ Focused'};
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+let _tt;
+function toast(m,t='ok'){const e=G('toast');e.textContent=m;e.className='show '+t;clearTimeout(_tt);_tt=setTimeout(()=>e.className='',3000);}
+async function api(url,body){try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return await r.json();}catch(e){toast('Network error','err');return{error:String(e)};}}
+
+// ── Key ──────────────────────────────────────────────────────
+let KEY_SET=false;
+function openKey(){G('key-in').value=localStorage.getItem('cfp_key')||'';G('key-msg').textContent='';G('modal-key').classList.remove('h');}
+function closeKey(){G('modal-key').classList.add('h');}
+function saveKey(){
+  const k=G('key-in').value.trim();if(!k){G('key-msg').textContent='Enter a key';return;}
+  localStorage.setItem('cfp_key',k);
+  fetch('/set_key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})})
+    .then(r=>r.json()).then(d=>{if(d.ok){pingKey();closeKey();toast('Key saved');}else G('key-msg').textContent=d.error||'Error';});
+}
+function pingKey(){
+  fetch('/get_key_status').then(r=>r.json()).then(d=>{
+    KEY_SET=d.set;G('key-dot').classList.toggle('ok',d.set);
+    G('key-lbl').textContent=d.set?`Key (${d.source})`:'Add API key';
+  }).catch(()=>{});
+}
+
+// ── State ────────────────────────────────────────────────────
+let VID_ID=null;
+let SPEAKERS=[];
+let SELECTED_LAYOUT='stack';
+let PRIMARY_SPK=0;
+const RUNNING={reel:false,youtube:false};
+const POLLS={reel:null,youtube:null};
+
+// ── Upload ───────────────────────────────────────────────────
+function dzOver(e){e.preventDefault();G('upload-zone').classList.add('drag');}
+function dzLeave(){G('upload-zone').classList.remove('drag');}
+function dzDrop(e){e.preventDefault();dzLeave();const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('video/'))handleFile(f);}
+
+async function handleFile(file){
+  if(!file)return;
+  const CHUNK=8*1024*1024,tot=Math.ceil(file.size/CHUNK);
+  const upbar=G('up-bar');upbar.style.display='block';
+  G('up-lbl').textContent=`Uploading ${file.name}…`;G('up-fill').style.width='0';
+  const d=await fetch('/upload_init',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({filename:file.name,totalChunks:tot})}).then(r=>r.json()).catch(()=>({error:'init'}));
+  if(d.error){toast(d.error,'err');upbar.style.display='none';return;}
+  const uid=d.uploadId,t0=Date.now();
+  for(let i=0;i<tot;i++){
+    const fd=new FormData();fd.append('uploadId',uid);fd.append('chunkIndex',i);
+    fd.append('chunk',file.slice(i*CHUNK,(i+1)*CHUNK));
+    const r=await fetch('/upload_chunk',{method:'POST',body:fd}).then(x=>x.json()).catch(()=>({error:'chunk'}));
+    if(r.error){toast(r.error,'err');upbar.style.display='none';return;}
+    const pct=Math.round(100*(i+1)/tot);G('up-fill').style.width=pct+'%';
+    const el=(Date.now()-t0)/1000,rate=((i+1)*CHUNK/el/1048576).toFixed(1),rem=Math.round((tot-i-1)*el/(i+1));
+    G('up-eta').textContent=pct<100?`${pct}% · ${rate} MB/s · ~${rem}s`:'Finalizing…';
+  }
+  G('up-lbl').textContent='Processing…';
+  const fin=await fetch('/upload_finalize',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({uploadId:uid})}).then(r=>r.json()).catch(e=>({error:String(e)}));
+  upbar.style.display='none';
+  if(fin.error){toast(fin.error,'err');return;}
+
+  VID_ID=fin.id; SPEAKERS=[];
+  G('upload-zone').classList.add('gone');
+  G('vid-strip').style.display='flex';
+  G('vid-name').textContent=file.name;
+  G('vid-meta').textContent=`${fmtd(fin.duration)} · ${fin.width}×${fin.height}`;
+  G('vid-thumb').src=`/thumb?id=${fin.id}`;
+  G('reel-btn').disabled=false; G('yt-btn').disabled=false;
+  G('detect-btn').disabled=false;
+  G('spk-status').textContent='Ready to detect';
+
+  // Auto-detect speakers
+  toast('✓ Uploaded — detecting speakers…');
+  detectSpeakers();
+}
+
+// ── Speaker Detection ─────────────────────────────────────────
+async function detectSpeakers(force=false){
+  if(!VID_ID)return;
+  const btn=G('detect-btn');btn.disabled=true;btn.textContent='Detecting…';
+  G('spk-status').textContent='Detecting…';
+  try{
+    const r=await api('/detect_speakers',{id:VID_ID,force});
+    if(r.error){G('spk-status').textContent='Detection failed';toast(r.error,'err');return;}
+    SPEAKERS=r.speakers||[];
+    renderSpeakers(r.preview||'');
+    G('spk-status').textContent=`${SPEAKERS.length} speaker(s) found`;
+    toast(`✓ ${SPEAKERS.length} speaker(s) detected`);
+  }finally{
+    btn.disabled=false;btn.textContent='Re-detect';
+  btn.onclick=()=>detectSpeakers(true);
+  }
+}
+
+function renderSpeakers(previewB64){
+  // Show preview frame with markers
+  const wrap=G('spk-preview-wrap');
+  if(previewB64){
+    G('spk-preview').src=`data:image/jpeg;base64,${previewB64}`;
+    wrap.style.display='block';
+    // Draw face markers
+    const markers=G('spk-markers');
+    markers.innerHTML=SPEAKERS.map((s,i)=>`
+      <div class="spk-marker" style="left:${s.x*100}%;top:${s.y*100}%">
+        <div class="spk-dot" style="background:${SPK_COLORS[i%6]}">${i+1}</div>
+        <div class="spk-tag">${esc(s.label||'Speaker '+(i+1))}</div>
+      </div>`).join('');
+  } else {
+    wrap.style.display='none';
+  }
+  // Speaker list
+  const list=G('spk-list');
+  if(!SPEAKERS.length){
+    list.innerHTML='<div style="font-size:10px;color:var(--t3);text-align:center;padding:6px">No speakers detected</div>';
+    return;
+  }
+  list.innerHTML=SPEAKERS.map((s,i)=>`
+    <div class="spk-row${i===PRIMARY_SPK?' primary':''}" onclick="setPrimary(${i})">
+      <div class="spk-dot-sm" style="background:${SPK_COLORS[i%6]}">${i+1}</div>
+      <div class="spk-label">${esc(s.label||'Speaker '+(i+1))}</div>
+      <div class="spk-pos" title="Face centre: x=${(s.x*100).toFixed(0)}% | Eye-level: y=${(s.y*100).toFixed(0)}%">👁 eye ${(s.y*100).toFixed(0)}% · ↔ ${(s.x*100).toFixed(0)}%</div>
+      ${i===PRIMARY_SPK?'<div class="primary-badge">PRIMARY</div>':''}
+    </div>`).join('');
+  updatePrimarySelector();
+}
+
+function setPrimary(idx){
+  PRIMARY_SPK=idx;
+  renderSpeakers(G('spk-preview').src.includes('data:')
+    ? G('spk-preview').src.replace('data:image/jpeg;base64,','') : '');
+}
+
+// ── Layout ───────────────────────────────────────────────────
+function setLayout(el){
+  document.querySelectorAll('.lb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  SELECTED_LAYOUT=el.dataset.layout;
+  const needsPrimary=['pip','focused'].includes(SELECTED_LAYOUT);
+  G('primary-spk-wrap').style.display=needsPrimary&&SPEAKERS.length>0?'block':'none';
+  // Update button descriptions
+  const desc=LAYOUT_NAMES[SELECTED_LAYOUT]||SELECTED_LAYOUT;
+  document.querySelectorAll('.td').forEach(el=>el.textContent=`Layout: ${desc}`);
+}
+
+function updatePrimarySelector(){
+  const sel=G('primary-spk-sel');
+  sel.innerHTML=SPEAKERS.map((s,i)=>`<option value="${i}" ${i===PRIMARY_SPK?'selected':''}>${esc(s.label||'Speaker '+(i+1))}</option>`).join('');
+  sel.onchange=()=>{PRIMARY_SPK=+sel.value;renderSpeakers('');};
+  const needsPrimary=['pip','focused'].includes(SELECTED_LAYOUT);
+  G('primary-spk-wrap').style.display=needsPrimary&&SPEAKERS.length>0?'block':'none';
+}
+
+// ── Generate ──────────────────────────────────────────────────
+const STAGES={reel:['rs1','rs2','rs3','rs4'],youtube:['ys1','ys2','ys3','ys4']};
+function stagePct(p){return p<27?0:p<38?1:p<87?2:3;}
+function updProg(mode,r){
+  const pfx=mode==='reel'?'reel':'yt';const pct=r.progress||0;
+  G(`${pfx}-fill`).style.width=pct+'%';G(`${pfx}-step`).textContent=r.step||'…';G(`${pfx}-pct`).textContent=pct+'%';
+  const idx=stagePct(pct);
+  STAGES[mode].forEach((id,i)=>{const e=G(id);if(i<idx)e.className='st done';else if(i===idx)e.className='st act';else e.className='st';});
+}
+
+async function generate(mode){
+  if(!VID_ID){toast('Upload a video first','err');return;}
+  if(!KEY_SET){toast('Add API key first','err');openKey();return;}
+  if(RUNNING[mode])return;
+  RUNNING[mode]=true;
+  const pfx=mode==='reel'?'reel':'yt';
+  G(`${pfx}-btn`).disabled=true;G(`${pfx}-prog`).classList.add('show');
+  STAGES[mode].forEach(id=>G(id).className='st');
+  G(`${pfx}-fill`).style.width='0';G(`${pfx}-step`).textContent='Starting…';G(`${pfx}-pct`).textContent='0%';
+
+  const body={id:VID_ID,mode,
+    focus:G('cfg-focus').value,quality:G('cfg-quality').value,
+    layout:SELECTED_LAYOUT,primarySpeaker:PRIMARY_SPK};
+  const nv=+G('cfg-clips').value,dv=+G('cfg-dur').value;
+  if(nv>=2)body.nClips=nv;if(dv>=3)body.clipDur=dv;
+
+  const jr=await api('/generate',body);
+  if(jr.error){toast(jr.error,'err');G(`${pfx}-btn`).disabled=false;G(`${pfx}-prog`).classList.remove('show');RUNNING[mode]=false;return;}
+
+  POLLS[mode]=setInterval(async()=>{
+    try{
+      const r=await fetch(`/job_status/${jr.jobId}`).then(x=>x.json());
+      updProg(mode,r);
+      if(r.status==='done'){
+        clearInterval(POLLS[mode]);POLLS[mode]=null;RUNNING[mode]=false;
+        G(`${pfx}-btn`).disabled=false;G(`${pfx}-prog`).classList.remove('show');
+        STAGES[mode].forEach(id=>G(id).className='st done');
+        showResult(mode,r);toast('✅ Done! Video ready');
+      }else if(r.status==='error'){
+        clearInterval(POLLS[mode]);POLLS[mode]=null;RUNNING[mode]=false;
+        G(`${pfx}-btn`).disabled=false;G(`${pfx}-prog`).classList.remove('show');
+        STAGES[mode].forEach(id=>G(id).className='st');
+        toast(r.error||'Failed','err');
+      }
+    }catch(e){}
+  },1800);
+}
+
+function showResult(mode,r){
+  G('out-empty').style.display='none';
+  const res=G('out-result');res.style.display='flex';
+  const b=G('out-badge');
+  if(mode==='reel'){b.textContent='📱 IG Reel · 9:16';b.style.cssText='background:rgba(249,115,22,.15);border:1px solid #f97316;color:#f97316;font-size:9px;font-weight:800;padding:3px 8px;border-radius:4px';}
+  else{b.textContent='📺 YouTube · 16:9';b.style.cssText='background:rgba(239,68,68,.12);border:1px solid #ef4444;color:#ef4444;font-size:9px;font-weight:800;padding:3px 8px;border-radius:4px';}
+  G('out-layout-badge').textContent=LAYOUT_NAMES[SELECTED_LAYOUT]||SELECTED_LAYOUT;
+  G('out-arc').textContent=r.narrativeArc||'';
+  const dl=G('out-dl');dl.href=`/download/${r.exportId}`;dl.download=`clipforge_${mode}_${SELECTED_LAYOUT}.mp4`;
+  const vid=G('out-vid');vid.src=`/video/${r.exportId}`;vid.load();setTimeout(()=>vid.play().catch(()=>{}),400);
+  G('out-clips').innerHTML=(r.clips||[]).map(c=>`<div class="cp">
+    <div class="cpr" style="color:${RCOL[c.role]||'var(--t2)'}">${RICO[c.role]||'🎬'} ${c.role||'clip'}</div>
+    <div class="cpl">${esc(c.label||'Clip')}</div>
+    <div class="cpt">${fmt(c.start||0)}→${fmt(c.end||0)} · ${fmtd((c.end||0)-(c.start||0))}</div>
+    <div class="cpw">${esc(c.why||'')}</div></div>`).join('');
+}
+
+(function(){
+  pingKey();
+  const k=localStorage.getItem('cfp_key');
+  if(k)fetch('/set_key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:k})})
+    .then(r=>r.json()).then(d=>{if(d.ok){KEY_SET=true;pingKey();}});
+})();
+</script>
+</body>
+</html>
