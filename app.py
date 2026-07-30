@@ -285,7 +285,7 @@ def _get_speakers(vid_id):
         if img: frames.append({"type":"image","source":{"type":"base64","media_type":"image/jpeg","data":img}})
     if not frames: v["speakers"]=[]; return []
     try:
-        resp=ai().messages.create(model="claude-sonnet-4-20250514",max_tokens=400,
+        resp=ai().messages.create(model="claude-sonnet-5",max_tokens=400,
             messages=[{"role":"user","content":frames+[{"type":"text","text":
                 "Detect ALL visible speakers/people. "
                 "x = horizontal face centre (0=left, 1=right). "
@@ -422,7 +422,7 @@ def run_pipeline(vid_id, mode, job_id, overrides):
         )
 
         resp = ai().messages.create(
-            model="claude-sonnet-4-20250514", max_tokens=2000,
+            model="claude-sonnet-5", max_tokens=2000,
             messages=[{"role":"user","content":plan_frames+[{"type":"text","text":prompt}]}])
 
         pm = re.search(r"\{.*\}", _text(resp), re.DOTALL)
@@ -609,7 +609,7 @@ def detect_speakers():
             if not preview_img: preview_img=img
     if not frames: return jsonify({"speakers":[],"preview":"","note":"No frames extracted"}),200
     try:
-        resp=ai().messages.create(model="claude-sonnet-4-20250514",max_tokens=600,
+        resp=ai().messages.create(model="claude-sonnet-5",max_tokens=600,
             messages=[{"role":"user","content":frames+[{"type":"text","text":
                 "Detect ALL visible people/speakers in these frames. "
                 "For each person: "
@@ -660,5 +660,4 @@ if __name__=="__main__":
     print(f" ffmpeg : {fs}")
     print(f" key    : {'SET' if api_key() else 'NOT SET - click key icon'}")
     print(f" url    : http://localhost:5000\n{'='*50}\n")
-    port = int(os.environ.get("PORT", 5000))
-    app.run(host="0.0.0.0", debug=False, port=port, threaded=True)
+    app.run(debug=False,port=5000,threaded=True)
